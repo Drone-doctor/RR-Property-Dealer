@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Visit Counter logic starting from 1000 users (Global API with local fallback)
     const visitCounterEl = document.getElementById('visitCount');
     if (visitCounterEl) {
-        fetch("https://abacus.jasoncameron.dev/hit/rrpropertydealer.com/visits")
+        fetch("https://abacus.jasoncameron.dev/hit/rrpropertydealer.com/visits", { cache: "no-store" })
             .then(response => {
                 if (!response.ok) {
                     throw new Error(`Counter API returned ${response.status}`);
@@ -196,14 +196,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error('Invalid counter API response');
                 }
                 const totalVisits = 1000 + data.value;
-                localStorage.setItem('visitCount', totalVisits);
                 visitCounterEl.textContent = totalVisits;
+                try {
+                    localStorage.setItem('visitCount', totalVisits);
+                } catch (_) {
+                    // Ignore storage errors in restricted browsing contexts
+                }
             })
             .catch(error => {
                 console.warn('Failed to fetch global counter. Falling back to local storage.', error);
-                const stored = parseInt(localStorage.getItem('visitCount'), 10);
-                const count = Number.isFinite(stored) ? stored + 1 : 1001;
-                localStorage.setItem('visitCount', count);
+                let count = 1001;
+                try {
+                    const stored = parseInt(localStorage.getItem('visitCount'), 10);
+                    count = Number.isFinite(stored) ? stored + 1 : 1001;
+                    localStorage.setItem('visitCount', count);
+                } catch (_) {
+                    // Ignore storage errors in restricted browsing contexts
+                }
                 visitCounterEl.textContent = count;
             });
     }
